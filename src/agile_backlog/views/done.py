@@ -10,7 +10,7 @@ from collections.abc import Callable
 from nicegui import ui
 
 from agile_backlog.components import _render_card, _render_side_panel_content
-from agile_backlog.models import BacklogItem
+from agile_backlog.models import CLOSED_STATUSES, BacklogItem
 from agile_backlog.pure import filter_items, group_done_by_sprint, safe_html
 from agile_backlog.yaml_store import load_item, save_item
 
@@ -30,7 +30,7 @@ def render_done_view(
 
     handover_dir = "docs/sprints"
     # Apply filters to ALL done items (not just recent), then group by sprint
-    all_done = [i for i in items if i.status == "done"]
+    all_done = [i for i in items if i.status in CLOSED_STATUSES]
     all_done = filter_items(all_done, search=search_query)
     if priority_filter:
         all_done = [i for i in all_done if i.priority in priority_filter]
@@ -308,7 +308,7 @@ def render_done_view(
                         for card_item in sprint_items:
                             _render_card(
                                 card_item,
-                                "done",
+                                card_item.status,
                                 move_item,
                                 save_item,
                                 refresh_board,

@@ -18,7 +18,7 @@ fields:
 
   status:
     type: string
-    enum: [backlog, doing, done]
+    enum: [backlog, doing, built, accepted, done]
     default: backlog
 
   priority:

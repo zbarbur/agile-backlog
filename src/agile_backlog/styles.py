@@ -1,11 +1,18 @@
 """CSS constants and styling for agile-backlog Mission Control dark theme."""
 
-STATUSES = ["backlog", "doing", "done"]
-LABELS = {"backlog": "BACKLOG", "doing": "IN PROGRESS", "done": "DONE"}
+LABELS = {
+    "backlog": "BACKLOG",
+    "doing": "IN PROGRESS",
+    "built": "BUILT",
+    "accepted": "ACCEPTED",
+    "done": "DONE",
+}
 
 COLUMN_STYLES = {
     "backlog": ("background:#111116;border-radius:8px;padding:8px;", "#71717a"),
     "doing": ("background:#14130e;border:1px solid #2a2618;border-radius:8px;padding:8px;", "#ca8a04"),
+    "built": ("background:#0f1216;border-radius:8px;padding:8px;", "#60a5fa"),
+    "accepted": ("background:#0f1214;border-radius:8px;padding:8px;", "#2dd4bf"),
     "done": ("background:#0f1210;border-radius:8px;padding:8px;", "#22c55e"),
 }
 

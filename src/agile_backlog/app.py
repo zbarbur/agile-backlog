@@ -13,9 +13,10 @@ from agile_backlog.components import (
     prompt_button,
 )
 from agile_backlog.context_report import analyze_usage
-from agile_backlog.models import BacklogItem, slugify
+from agile_backlog.models import CLOSED_STATUSES, BacklogItem, slugify
 from agile_backlog.pure import (
     backlog_dir_mtime,
+    board_statuses,
     detect_current_sprint,
     filter_items,
     is_recent_sprint,
@@ -25,7 +26,6 @@ from agile_backlog.styles import (
     COLUMN_STYLES,
     GLOBAL_CSS,
     LABELS,
-    STATUSES,
 )
 from agile_backlog.tokens import PRIORITY_ORDER
 from agile_backlog.transcript import discover_transcripts, parse_transcript
@@ -1006,37 +1006,9 @@ if (!window._mcAddPasteListenerAdded) {
                 else:
                     resolved_sprints.append(sv)
 
-            backlog_items = [i for i in items if i.status == "backlog"]
-            doing_items = [i for i in items if i.status == "doing"]
             from agile_backlog.config import get_archive_sprints
 
             archive_sprints = get_archive_sprints()
-            done_items = [
-                i
-                for i in items
-                if i.status == "done"
-                and (
-                    show_archived
-                    or is_recent_sprint(i, current_sprint=current_sprint or 0, archive_sprints=archive_sprints)
-                )
-            ]
-
-            # Apply search filter to all columns
-            filtered_backlog = filter_items(backlog_items, search=sq)
-            filtered_doing = filter_items(doing_items, search=sq)
-            filtered_done = filter_items(done_items, search=sq)
-
-            # Multi-select priority filter
-            if pf_list:
-                filtered_backlog = [i for i in filtered_backlog if i.priority in pf_list]
-                filtered_doing = [i for i in filtered_doing if i.priority in pf_list]
-                filtered_done = [i for i in filtered_done if i.priority in pf_list]
-
-            # Multi-select category filter
-            if cf_list:
-                filtered_backlog = [i for i in filtered_backlog if i.category in cf_list]
-                filtered_doing = [i for i in filtered_doing if i.category in cf_list]
-                filtered_done = [i for i in filtered_done if i.category in cf_list]
 
             # Multi-select sprint filter
             if resolved_sprints:
@@ -1048,46 +1020,28 @@ if (!window._mcAddPasteListenerAdded) {
                         return has_unplanned
                     return item_sprint in numeric_sprints
 
-                filtered_backlog = [i for i in filtered_backlog if _sprint_match(i.sprint_target)]
-                filtered_doing = [i for i in filtered_doing if _sprint_match(i.sprint_target)]
-                filtered_done = [i for i in filtered_done if _sprint_match(i.sprint_target)]
+            def _column_items(status: str) -> list[BacklogItem]:
+                found = filter_items([i for i in items if i.status == status], search=sq)
+                if not show_archived:
+                    found = [
+                        i
+                        for i in found
+                        if is_recent_sprint(i, current_sprint=current_sprint or 0, archive_sprints=archive_sprints)
+                    ]
+                if pf_list:
+                    found = [i for i in found if i.priority in pf_list]
+                if cf_list:
+                    found = [i for i in found if i.category in cf_list]
+                if resolved_sprints:
+                    found = [i for i in found if _sprint_match(i.sprint_target)]
+                if phf is not None:
+                    found = [i for i in found if i.phase == phf]
+                if tf_list:
+                    found = [i for i in found if set(tf_list) & set(i.tags)]
+                return _sort_items(found, active_sort)
 
-            if phf is not None:
-                filtered_backlog = [i for i in filtered_backlog if i.phase == phf]
-                filtered_doing = [i for i in filtered_doing if i.phase == phf]
-                filtered_done = [i for i in filtered_done if i.phase == phf]
-
-            # Multi-select tag filter (ANY match)
-            if tf_list:
-                tf_set = set(tf_list)
-                filtered_backlog = [i for i in filtered_backlog if tf_set & set(i.tags)]
-                filtered_doing = [i for i in filtered_doing if tf_set & set(i.tags)]
-                filtered_done = [i for i in filtered_done if tf_set & set(i.tags)]
-
-            # Apply search to doing/done too
-            if sq:
-                q = sq.lower()
-                filtered_doing = [
-                    i
-                    for i in filtered_doing
-                    if q in i.title.lower() or q in i.description.lower() or any(q in t.lower() for t in i.tags)
-                ]
-                filtered_done = [
-                    i
-                    for i in filtered_done
-                    if q in i.title.lower() or q in i.description.lower() or any(q in t.lower() for t in i.tags)
-                ]
-
-            # Apply sorting
-            filtered_backlog = _sort_items(filtered_backlog, active_sort)
-            filtered_doing = _sort_items(filtered_doing, active_sort)
-            filtered_done = _sort_items(filtered_done, active_sort)
-
-            columns_map = {
-                "backlog": filtered_backlog,
-                "doing": filtered_doing,
-                "done": filtered_done,
-            }
+            columns = board_statuses(items)
+            columns_map = {status: _column_items(status) for status in columns}
 
             if view_mode["current"] == "done":
                 from agile_backlog.views.done import render_done_view
@@ -1692,7 +1646,7 @@ if (!window._mcAddPasteListenerAdded) {
                     board_drop_trigger.on("click", _handle_board_drop)
 
                     with board_columns:
-                        for col_status in STATUSES:
+                        for col_status in columns:
                             items_in_col = columns_map[col_status]
                             col_style, label_color = COLUMN_STYLES[col_status]
 
@@ -1723,9 +1677,10 @@ if (!window._mcAddPasteListenerAdded) {
                                             if items
                                             else "No items yet \u2014 use `agile-backlog add` to create one."
                                         )
-                                    elif col_status == "done" and not show_archived:
+                                    elif col_status in CLOSED_STATUSES and not show_archived:
                                         msg = (
-                                            "No recent done items. Toggle \u2018Show archived\u2019 to see older items."
+                                            f"No recent {col_status} items. "
+                                            "Toggle \u2018Show archived\u2019 to see older items."
                                         )
                                     else:
                                         msg = "No items."
@@ -1745,6 +1700,7 @@ if (!window._mcAddPasteListenerAdded) {
                                         save_item,
                                         render_board.refresh,
                                         on_card_click=_open_board_panel,
+                                        move_targets=columns,
                                     )
 
                     # Inject board drag-and-drop JS

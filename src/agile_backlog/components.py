@@ -8,10 +8,11 @@ from pathlib import Path
 
 from nicegui import ui
 
-from agile_backlog.models import BacklogItem
+from agile_backlog.models import CLOSED_STATUSES, STATUSES, BacklogItem
 from agile_backlog.prompts import get_prompt
 from agile_backlog.pure import (
     apply_reopen,
+    board_statuses,
     category_style,
     filter_items,
     format_complexity_breakdown,
@@ -104,13 +105,21 @@ def _render_reopen_dialog(item: BacklogItem, save_fn, refresh_fn) -> None:
     reopen_dialog.open()
 
 
-def _render_card(item: BacklogItem, status: str, move_fn, save_fn=None, refresh_fn=None, on_card_click=None) -> None:
+def _render_card(
+    item: BacklogItem,
+    status: str,
+    move_fn,
+    save_fn=None,
+    refresh_fn=None,
+    on_card_click=None,
+    move_targets: list[str] | None = None,
+) -> None:
     """Render a single Kanban card using the unified render_card_html design.
 
     If on_card_click is provided, clicking opens side panel.
-    Move buttons appear below the card for non-done items.
+    Move buttons (to each of move_targets, the board's columns) appear below the card for open items.
     """
-    is_done = status == "done"
+    is_closed = status in CLOSED_STATUSES
     move_btn_style = (
         "font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;"
         "border-radius:3px;min-height:0;height:20px;"
@@ -129,13 +138,12 @@ def _render_card(item: BacklogItem, status: str, move_fn, save_fn=None, refresh_
         with card_container:
             ui.html(render_card_html(item))
 
-        # Move buttons for non-done items
-        if not is_done:
-            all_statuses = ["backlog", "doing", "done"]
-            other_statuses = [s for s in all_statuses if s != status]
+        # Move buttons for open items
+        if not is_closed:
+            other_statuses = [s for s in move_targets or board_statuses([item]) if s != status]
             with ui.element("div").style("display:flex;gap:4px;padding:2px 10px 4px;"):
                 for target in other_statuses:
-                    arrow = "\u2190" if all_statuses.index(target) < all_statuses.index(status) else "\u2192"
+                    arrow = "\u2190" if STATUSES.index(target) < STATUSES.index(status) else "\u2192"
                     ui.button(
                         f"{arrow} {target}",
                         on_click=lambda _e, i=item, t=target: move_fn(i, t),
@@ -143,7 +151,7 @@ def _render_card(item: BacklogItem, status: str, move_fn, save_fn=None, refresh_
                         f"{move_btn_style}color:#52525b;background:transparent;"
                     )
         else:
-            # Reopen button for done items
+            # Reopen button for closed items
             with ui.element("div").style("display:flex;gap:4px;padding:2px 10px 4px;"):
 
                 def _show_reopen_dialog(_e, i=item):
@@ -214,7 +222,7 @@ def _render_side_panel_content(
                     pill_base,
                     "#a1a1aa",
                     "#1e1e23",
-                    options=["backlog", "doing", "done"],
+                    options=STATUSES,
                     save_and_refresh=_save_and_refresh,
                 )
                 _render_metadata_pill(

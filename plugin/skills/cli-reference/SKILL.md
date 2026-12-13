@@ -30,7 +30,7 @@ agile-backlog list [OPTIONS]
 
 | Flag | Values | Notes |
 |------|--------|-------|
-| `--status` | backlog, doing, done | |
+| `--status` | backlog, doing, built, accepted, done | |
 | `--priority` | P0, P1, P2, P3, P4 | |
 | `--category` | bug, feature, docs, chore | |
 | `--sprint` | integer | filter by sprint number |
@@ -51,7 +51,7 @@ agile-backlog move ID [ID...] --status STATUS [OPTIONS]
 
 | Flag | Required | Values |
 |------|----------|--------|
-| `--status` | yes | backlog, doing, done |
+| `--status` | yes | backlog, doing, built, accepted, done |
 | `--phase` | no | plan, spec, build, review |
 | `--sprint` | no | integer (set sprint target) |
 

@@ -12,7 +12,7 @@ import yaml
 import agile_backlog.yaml_store as _yaml_store
 from agile_backlog.config import get_context_logs_dir, get_current_sprint, get_serve_port
 from agile_backlog.context_report import generate_sprint_report, generate_sprint_summary
-from agile_backlog.models import BacklogItem, slugify
+from agile_backlog.models import COMPLETE_STATUSES, STATUSES, BacklogItem, slugify
 from agile_backlog.yaml_store import delete_item, item_exists, load_all, load_item, save_item
 
 #: An item id is its filename and its cross-reference key, so it is ASCII
@@ -108,7 +108,7 @@ def add(
 
 
 @main.command("list")
-@click.option("--status", type=click.Choice(["backlog", "doing", "done"]), default=None)
+@click.option("--status", type=click.Choice(STATUSES), default=None)
 @click.option("--priority", type=click.Choice(["P0", "P1", "P2", "P3", "P4"]), default=None)
 @click.option("--category", type=click.Choice(["bug", "feature", "docs", "chore"]), default=None)
 @click.option("--sprint", "sprint_target", type=int, default=None)
@@ -155,7 +155,7 @@ def list_items(
 
 @main.command()
 @click.argument("item_ids", nargs=-1, required=True)
-@click.option("--status", type=click.Choice(["backlog", "doing", "done"]), required=True)
+@click.option("--status", type=click.Choice(STATUSES), required=True)
 @click.option(
     "--phase",
     type=click.Choice(["plan", "spec", "build", "review"]),
@@ -530,22 +530,25 @@ def sprint_status(sprint_number: int | None):
         return
 
     phases = ["plan", "spec", "build", "review"]
-    no_phase = [i for i in items if i.status != "done" and (not i.phase or i.phase not in phases)]
-    done_items = [i for i in items if i.status == "done"]
+    no_phase = [i for i in items if i.status not in COMPLETE_STATUSES and (not i.phase or i.phase not in phases)]
+    complete_count = sum(i.status in COMPLETE_STATUSES for i in items)
 
     click.echo(f"Sprint {target} — {len(items)} items\n")
 
     for phase in phases:
-        phase_items = [i for i in items if i.phase == phase and i.status != "done"]
+        phase_items = [i for i in items if i.phase == phase and i.status not in COMPLETE_STATUSES]
         if not phase_items:
             continue
         click.echo(f"  {phase} ({len(phase_items)}):")
         for item in phase_items:
             click.echo(f"    {item.id:<50} {item.title}")
 
-    if done_items:
-        click.echo(f"  done ({len(done_items)}):")
-        for item in done_items:
+    for status in COMPLETE_STATUSES:
+        status_items = [i for i in items if i.status == status]
+        if not status_items:
+            continue
+        click.echo(f"  {status} ({len(status_items)}):")
+        for item in status_items:
             click.echo(f"    {item.id:<50} {item.title}")
 
     if no_phase:
@@ -553,8 +556,7 @@ def sprint_status(sprint_number: int | None):
         for item in no_phase:
             click.echo(f"    {item.id:<50} {item.title}")
 
-    done_count = len(done_items)
-    click.echo(f"\nProgress: {done_count}/{len(items)} complete")
+    click.echo(f"\nProgress: {complete_count}/{len(items)} complete")
 
 
 @main.command()

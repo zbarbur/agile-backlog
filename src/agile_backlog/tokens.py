@@ -24,5 +24,7 @@ PRIORITY_ORDER: dict[str, int] = {"P0": 0, "P1": 1, "P2": 2, "P3": 3, "P4": 4}
 COLUMN_BG: dict[str, str] = {
     "backlog": "#111116",
     "doing": "#14130e",
+    "built": "#0f1216",
+    "accepted": "#0f1214",
     "done": "#0f1210",
 }
