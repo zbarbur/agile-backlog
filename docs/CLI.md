@@ -91,7 +91,7 @@ agile-backlog list [OPTIONS]
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `--status` | backlog/doing/done | Filter by status |
+| `--status` | backlog/doing/built/accepted/done | Filter by status |
 | `--priority` | P0-P4 | Filter by priority |
 | `--category` | bug/feature/docs/chore | Filter by category |
 | `--sprint` | integer | Filter by sprint target |
@@ -133,7 +133,7 @@ agile-backlog move ITEM_ID [OPTIONS]
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `--status` | backlog/doing/done | *required* — target status |
+| `--status` | backlog/doing/built/accepted/done | *required* — target status |
 | `--phase` | plan/spec/build/review | Workflow phase (auto-set to "plan" when moving to doing) |
 
 ```bash

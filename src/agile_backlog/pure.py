@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from agile_backlog.config import get_current_sprint
-from agile_backlog.models import BacklogItem
+from agile_backlog.models import CLOSED_STATUSES, OPTIONAL_STATUSES, STATUSES, BacklogItem
 from agile_backlog.tokens import CATEGORY_STYLES, PRIORITY_COLORS, PRIORITY_ORDER
 
 
@@ -209,14 +209,20 @@ def comment_badge_html(comments: list[dict]) -> str:
     return ""
 
 
+def board_statuses(items: list[BacklogItem]) -> list[str]:
+    """Board columns in order. An optional status gets a column only when an item uses it."""
+    used = {i.status for i in items}
+    return [s for s in STATUSES if s not in OPTIONAL_STATUSES or s in used]
+
+
 def group_items_by_section(items: list[BacklogItem], current_sprint: int | None) -> dict[str, list[BacklogItem]]:
     """Group backlog/unplanned items into three planning sections.
 
-    Items with status 'doing' or 'done' are excluded (they belong on the board).
+    Items past 'backlog' are excluded (they belong on the board).
     """
     backlog, vnext, vfuture = [], [], []
     for item in items:
-        if item.status in ("doing", "done"):
+        if item.status != "backlog":
             continue
         if current_sprint is None or item.sprint_target is None:
             backlog.append(item)
@@ -303,7 +309,7 @@ def format_complexity_breakdown(breakdown: dict[str, int]) -> str:
 def group_done_by_sprint(items: list[BacklogItem]) -> dict[int | None, list[BacklogItem]]:
     groups: dict[int | None, list[BacklogItem]] = {}
     for item in items:
-        if item.status != "done":
+        if item.status not in CLOSED_STATUSES:
             continue
         groups.setdefault(item.sprint_target, []).append(item)
 
@@ -399,17 +405,17 @@ def comment_thread_html(comments: list[dict]) -> str:
 def is_recently_done(item: BacklogItem, days: int = 7) -> bool:
     """Return True if item should be visible on the board.
 
-    Non-done items are always visible. Done items are visible only if
+    Open items are always visible. Closed items (accepted, done) are visible only if
     updated within the last `days` days.
     """
-    if item.status != "done":
+    if item.status not in CLOSED_STATUSES:
         return True
     cutoff = date.today() - timedelta(days=days)
     return item.updated >= cutoff
 
 
 def is_recent_sprint(item: BacklogItem, current_sprint: int, archive_sprints: int = 2) -> bool:
-    if item.status != "done":
+    if item.status not in CLOSED_STATUSES:
         return True
     if item.sprint_target is None:
         return False

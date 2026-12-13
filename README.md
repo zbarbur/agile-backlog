@@ -65,6 +65,11 @@ agile-backlog serve
 
 Items flow: **backlog** → **doing** → **done**
 
+Two optional statuses sit between "doing" and "done", for projects where finished code still waits for
+someone's acceptance: **built** (the criteria are met in the code, the acceptance is owed) and
+**accepted**. Both count as complete in `sprint-status`. The board shows their columns only when an item
+uses them; accepted items are archived and listed in the Done view, like done ones.
+
 While in "doing", items track their workflow phase:
 `plan` → `spec` → `build` → `review`
 

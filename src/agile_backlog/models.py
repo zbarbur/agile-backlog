@@ -2,9 +2,17 @@
 
 import re
 from datetime import date
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, model_validator
+
+# In board order. `built` (code finished, acceptance owed) and `accepted` are optional:
+# a project that never uses them keeps the plain backlog → doing → done flow.
+Status = Literal["backlog", "doing", "built", "accepted", "done"]
+STATUSES: list[str] = list(get_args(Status))
+OPTIONAL_STATUSES = ("built", "accepted")
+COMPLETE_STATUSES = ("built", "accepted", "done")  # counts as finished in sprint progress
+CLOSED_STATUSES = ("accepted", "done")  # nothing left to do: archived, listed in the Done view
 
 
 def slugify(title: str) -> str:
@@ -21,7 +29,7 @@ class BacklogItem(BaseModel):
 
     id: str
     title: str
-    status: Literal["backlog", "doing", "done"] = "backlog"
+    status: Status = "backlog"
     priority: Literal["P0", "P1", "P2", "P3", "P4"]
     category: Literal["bug", "feature", "docs", "chore"]
     sprint_target: int | None = None
